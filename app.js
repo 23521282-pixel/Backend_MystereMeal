@@ -1,25 +1,36 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path"); // thêm import path
 const Recipe = require("./models/Recipe");
 
 const app = express();
 
-// Middleware
 app.use(cors());
 app.use(express.json());
+app.set("view engine", "ejs");
+app.set("views", __dirname + "/views");
 
-// Route "/" hiển thị thông báo chào mừng
+// Home
 app.get("/", (req, res) => {
-    res.send("Welcome to Mystère Meal API! Use /recipes, /search?q=, /ingredients?q=");
+    res.send("Welcome to Mystère Meal API! Use /recipes, /recipes-html, /search?q=, /ingredients?q=");
 });
 
-// Kết nối MongoDB
-mongoose.connect("mongodb://localhost:27017/food_recipegit status\n")
+// Connect MongoDB
+mongoose.connect("mongodb://localhost:27017/food_recipe")
     .then(() => console.log("MongoDB connected"))
     .catch(err => console.log(err));
 
-// --- API ROUTES ---
+const conn = mongoose.connection;
+
+// Tạo GridFSBucket sau khi kết nối
+let bucket;
+conn.once("open", () => {
+    bucket = new mongoose.mongo.GridFSBucket(conn.db, { bucketName: "images" });
+    console.log("GridFSBucket initialized");
+});
+
+// --- Routes ---
 
 // 1. Lấy tất cả công thức (limit 100)
 app.get("/recipes", async (req, res) => {
@@ -42,7 +53,7 @@ app.get("/recipes/:id", async (req, res) => {
 app.get("/search", async (req, res) => {
     const keyword = req.query.q || "";
     const recipes = await Recipe.find({
-        RecipeName: { $regex: keyword, $options: "i" }
+        Title: { $regex: keyword, $options: "i" }
     });
     res.json(recipes);
 });
@@ -54,6 +65,56 @@ app.get("/ingredients", async (req, res) => {
         Cleaned_Ingredients: { $regex: ing, $options: "i" }
     });
     res.json(recipes);
+});
+
+// 5. HTML view
+// 5. HTML view
+app.get("/recipes-html", async (req, res) => {
+    const recipes = await Recipe.find({}).limit(100);
+
+    const recipesWithImages = recipes.map(recipe => {
+        let ingredientsArray = [];
+
+        // Nếu Cleaned_Ingredients là string JSON, parse ra array
+        if (typeof recipe.Cleaned_Ingredients === "string") {
+            try {
+                ingredientsArray = JSON.parse(recipe.Cleaned_Ingredients.replace(/'/g, '"'));
+            } catch (err) {
+                console.log(`Error parsing ingredients for ${recipe.Title}`);
+                ingredientsArray = [];
+            }
+        } else if (Array.isArray(recipe.Cleaned_Ingredients)) {
+            ingredientsArray = recipe.Cleaned_Ingredients;
+        }
+
+        const filenameJpg = `${recipe.Image_Name}.jpg`;
+        const filenamePng = `${recipe.Image_Name}.png`;
+
+        return {
+            ...recipe._doc,
+            Cleaned_Ingredients: ingredientsArray,
+            imageURL: `/image/${filenameJpg}` // mặc định jpg
+        };
+    });
+
+    res.render("recipes", { recipes: recipesWithImages });
+});
+
+// 6. Route lấy ảnh theo filename
+app.get("/image/:filename", (req, res) => {
+    if (!bucket) return res.status(500).send("Bucket not initialized yet");
+
+    const filename = req.params.filename;
+
+    bucket.find({ filename }).toArray((err, files) => {
+        if (!files || files.length === 0) return res.status(404).send("No file found");
+
+        const ext = path.extname(filename).toLowerCase();
+        const contentType = ext === ".png" ? "image/png" : "image/jpeg";
+
+        res.set("Content-Type", contentType);
+        bucket.openDownloadStreamByName(filename).pipe(res);
+    });
 });
 
 // Start server

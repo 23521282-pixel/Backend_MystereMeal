@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Recipes</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th, td {
+            border: 1px solid #333;
+            padding: 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+        img {
+            max-width: 150px;
+            height: auto;
+        }
+        ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Recipes</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Ingredients</th>
+                <th>Image</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% recipes.forEach(recipe => { %>
+                <tr>
+                    <td><%= recipe.Title %></td>
+                    <td>
+                        <ul>
+                            <% if (Array.isArray(recipe.Cleaned_Ingredients)) { %>
+                                <% recipe.Cleaned_Ingredients.forEach(ing => { %>
+                                    <li><%= ing %></li>
+                                <% }) %>
+                            <% } else { %>
+                                <li>No ingredients</li>
+                            <% } %>
+                        </ul>
+                    </td>
+                    <td>
+                        <img src="<%= recipe.imageURL %>" alt="<%= recipe.Title %>">
+                    </td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+</body>
+</html>

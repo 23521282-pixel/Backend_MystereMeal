@@ -1,11 +1,11 @@
 const mongoose = require("mongoose");
 
 const RecipeSchema = new mongoose.Schema({
-    RecipeName: String,
+    Title: String,
     Ingredients: String,
     Cleaned_Ingredients: String,
-    Image_Name: String,
-    RecipeInstructions: String
-}, { collection: "food" });
+    Instructions: String,
+    Image_Name: String
+}, { collection: "web_dev" }); // collection đúng
 
 module.exports = mongoose.model("Recipe", RecipeSchema);
