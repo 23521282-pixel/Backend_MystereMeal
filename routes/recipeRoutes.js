@@ -1,34 +1,137 @@
-// routes/recipeRoutes.js
-import express from 'express';
-import {
-    getAllRecipes,
-    getRecipeById,
-    searchByTitle,
-    searchByIngredient,
-    getRecipesHTML,
-    createRecipe,
-    updateRecipe,
-    deleteRecipe,
-    addComment,
-} from '../controllers/recipeController.js';
-import { protect } from '../middleware/authMiddleware.js';
+// controllers/recipeController.js
+import Recipe from "../models/Recipe.js";
+import User from "../models/User.js";
 
-const router = express.Router();
+/* ---------------- PUBLIC CONTROLLERS ---------------- */
 
-/* ---------------- PUBLIC ROUTES ---------------- */
+// Lấy tất cả recipe
+export const getAllRecipes = async (req, res) => {
+    try {
+        const recipes = await Recipe.find();
+        res.json(recipes);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
 
-router.get("/recipes", getAllRecipes);
-router.get("/recipes/:id", getRecipeById);
-router.get("/search", searchByTitle);
-router.get("/ingredients", searchByIngredient);
-router.get("/recipes-html", getRecipesHTML);
+// Lấy recipe theo id
+export const getRecipeById = async (req, res) => {
+    try {
+        const recipe = await Recipe.findById(req.params.id);
+        if (!recipe) return res.status(404).json({ message: "Recipe not found" });
+        res.json(recipe);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
 
-/* ---------------- PROTECTED ROUTES ---------------- */
+// Tìm recipe theo title
+export const searchByTitle = async (req, res) => {
+    try {
+        const { q } = req.query;
+        const recipes = await Recipe.find({ title: { $regex: q, $options: "i" } });
+        res.json(recipes);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
 
-router.post("/recipes", protect, createRecipe);
-router.put("/recipes/:id", protect, updateRecipe);
-router.delete("/recipes/:id", protect, deleteRecipe);
+// Tìm recipe theo ingredient
+export const searchByIngredient = async (req, res) => {
+    try {
+        const { q } = req.query;
+        const recipes = await Recipe.find({ ingredients: { $regex: q, $options: "i" } });
+        res.json(recipes);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
 
-router.post("/recipes/:id/comments", protect, addComment);
+// Lấy recipe dạng HTML (giả sử trả về template string)
+export const getRecipesHTML = async (req, res) => {
+    try {
+        const recipes = await Recipe.find();
+        let html = "<h1>Recipes</h1><ul>";
+        recipes.forEach(recipe => {
+            html += `<li>${recipe.title} - ${recipe.cuisine}</li>`;
+        });
+        html += "</ul>";
+        res.send(html);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
 
-export default router;
+/* ---------------- PROTECTED CONTROLLERS ---------------- */
+
+// Tạo mới recipe
+export const createRecipe = async (req, res) => {
+    try {
+        const recipe = new Recipe({
+            ...req.body,
+            author: req.user._id,
+        });
+        await recipe.save();
+        res.status(201).json(recipe);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+// Cập nhật recipe theo id
+export const updateRecipe = async (req, res) => {
+    try {
+        const recipe = await Recipe.findById(req.params.id);
+        if (!recipe) return res.status(404).json({ message: "Recipe not found" });
+
+        // chỉ author mới có thể cập nhật
+        if (recipe.author.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: "Not authorized" });
+        }
+
+        Object.assign(recipe, req.body);
+        await recipe.save();
+        res.json(recipe);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+// Xóa recipe theo id
+export const deleteRecipe = async (req, res) => {
+    try {
+        const recipe = await Recipe.findById(req.params.id);
+        if (!recipe) return res.status(404).json({ message: "Recipe not found" });
+
+        // chỉ author mới có thể xóa
+        if (recipe.author.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: "Not authorized" });
+        }
+
+        await recipe.remove();
+        res.json({ message: "Recipe deleted" });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+// Thêm comment vào recipe
+export const addComment = async (req, res) => {
+    try {
+        const recipe = await Recipe.findById(req.params.id);
+        if (!recipe) return res.status(404).json({ message: "Recipe not found" });
+
+        const comment = {
+            user: req.user._id,
+            text: req.body.text,
+            createdAt: new Date(),
+        };
+
+        recipe.comments.push(comment);
+        await recipe.save();
+
+        res.status(201).json(recipe.comments);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
