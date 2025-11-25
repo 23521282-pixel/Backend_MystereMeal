@@ -4,15 +4,15 @@ const cors = require("cors");
 const path = require("path"); // thêm import path
 const Recipe = require("./models/Recipe");
 
-const app = express();
+const server = express();
 
-app.use(cors());
-app.use(express.json());
-app.set("view engine", "ejs");
-app.set("views", __dirname + "/views");
+server.use(cors());
+server.use(express.json());
+server.set("view engine", "ejs");
+server.set("views", __dirname + "/views");
 
 // Home
-app.get("/", (req, res) => {
+server.get("/", (req, res) => {
     res.send("Welcome to Mystère Meal API! Use /recipes, /recipes-html, /search?q=, /ingredients?q=");
 });
 
@@ -33,13 +33,13 @@ conn.once("open", () => {
 // --- Routes ---
 
 // 1. Lấy tất cả công thức (limit 100)
-app.get("/recipes", async (req, res) => {
+server.get("/recipes", async (req, res) => {
     const recipes = await Recipe.find({}).limit(100);
     res.json(recipes);
 });
 
 // 2. Lấy công thức theo ID
-app.get("/recipes/:id", async (req, res) => {
+server.get("/recipes/:id", async (req, res) => {
     try {
         const recipe = await Recipe.findById(req.params.id);
         if (!recipe) return res.status(404).json({ message: "Recipe not found" });
@@ -50,7 +50,7 @@ app.get("/recipes/:id", async (req, res) => {
 });
 
 // 3. Tìm theo tên món
-app.get("/search", async (req, res) => {
+server.get("/search", async (req, res) => {
     const keyword = req.query.q || "";
     const recipes = await Recipe.find({
         Title: { $regex: keyword, $options: "i" }
@@ -59,7 +59,7 @@ app.get("/search", async (req, res) => {
 });
 
 // 4. Tìm theo nguyên liệu
-app.get("/ingredients", async (req, res) => {
+server.get("/ingredients", async (req, res) => {
     const ing = req.query.q || "";
     const recipes = await Recipe.find({
         Cleaned_Ingredients: { $regex: ing, $options: "i" }
@@ -69,7 +69,7 @@ app.get("/ingredients", async (req, res) => {
 
 // 5. HTML view
 // 5. HTML view
-app.get("/recipes-html", async (req, res) => {
+server.get("/recipes-html", async (req, res) => {
     const recipes = await Recipe.find({}).limit(100);
 
     const recipesWithImages = recipes.map(recipe => {
@@ -101,7 +101,7 @@ app.get("/recipes-html", async (req, res) => {
 });
 
 // 6. Route lấy ảnh theo filename
-app.get("/image/:filename", (req, res) => {
+server.get("/image/:filename", (req, res) => {
     if (!bucket) return res.status(500).send("Bucket not initialized yet");
 
     const filename = req.params.filename;
@@ -119,4 +119,4 @@ app.get("/image/:filename", (req, res) => {
 
 // Start server
 const PORT = 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
