@@ -1,12 +1,45 @@
 // routes/adminRoutes.js
-const express = require("express");
+import express from 'express';
+import {
+    getUsers,
+    lockUser,
+    unlockUser,
+    deleteUser,
+    getRecipes,
+    approveRecipe,
+    rejectRecipe,
+    deleteRecipe,
+} from '../controllers/adminController.js';
+import { protect, admin } from '../middleware/authMiddleware.js';
+
 const router = express.Router();
-const adminController = require("../controllers/adminController");
-const authMiddleware = require("../middleware/authMiddleware");
 
-router.get("/users", authMiddleware, adminController.getAllUsers);
-router.delete("/users/:id", authMiddleware, adminController.deleteUser);
+/* ---------------- USERS ---------------- */
 
-router.get("/recipes", authMiddleware, adminController.getAllRecipes);
+// Lấy danh sách tất cả user (chỉ admin)
+router.get("/users", protect, admin, getUsers);
 
-module.exports = router;
+// Khóa tài khoản user
+router.put("/users/:id/lock", protect, admin, lockUser);
+
+// Mở khóa tài khoản user
+router.put("/users/:id/unlock", protect, admin, unlockUser);
+
+// Xóa user
+router.delete("/users/:id", protect, admin, deleteUser);
+
+/* ---------------- RECIPES ---------------- */
+
+// Lấy tất cả recipe (chỉ admin)
+router.get("/recipes", protect, admin, getRecipes);
+
+// Duyệt recipe
+router.put("/recipes/:id/approve", protect, admin, approveRecipe);
+
+// Từ chối recipe
+router.put("/recipes/:id/reject", protect, admin, rejectRecipe);
+
+// Xóa recipe
+router.delete("/recipes/:id", protect, admin, deleteRecipe);
+
+export default router;
