@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { calculateNutrition } from '../middlewares/recipeNutrition.js';
 
 const recipeSchema = new mongoose.Schema(
     {
@@ -98,6 +99,9 @@ const recipeSchema = new mongoose.Schema(
     }
 );
 
+// Middleware: tự động tính nutrition trước khi save
+recipeSchema.pre('save', calculateNutrition);
+
 // Full-text search index
 recipeSchema.index({ title: 'text', ingredients: 'text', tags: 'text', cuisine: 'text' });
 
@@ -107,4 +111,3 @@ recipeSchema.index({ cuisine: 1, mealType: 1, difficulty: 1 });
 const Recipe = mongoose.model('Recipe', recipeSchema);
 
 export default Recipe;
-
