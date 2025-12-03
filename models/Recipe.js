@@ -1,3 +1,4 @@
+// models/Recipe.js
 import mongoose from 'mongoose';
 import { calculateNutrition } from '../middlewares/recipeNutrition.js';
 

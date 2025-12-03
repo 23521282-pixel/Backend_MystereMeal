@@ -1,3 +1,4 @@
+// middlewares/auth.js
 import JWT from 'jsonwebtoken';
 import User from '../models/User';
 import ErrorResponse from '../utils/errorResponse';

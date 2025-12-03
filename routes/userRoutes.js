@@ -1,8 +1,7 @@
-// controllers/userController.js
+// routes/userRoutes.js
 import User from "../models/User.js";
 import Recipe from "../models/Recipe.js";
 
-// 🔹 Lấy thông tin profile của user theo id
 export const getUserProfile = async (req, res) => {
     try {
         const user = await User.findById(req.params.id).select("-password");
@@ -13,7 +12,6 @@ export const getUserProfile = async (req, res) => {
     }
 };
 
-// 🔹 Lấy danh sách favorites của user
 export const getUserFavorites = async (req, res) => {
     try {
         const user = await User.findById(req.params.id).populate("favorites");

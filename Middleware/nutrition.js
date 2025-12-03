@@ -1,7 +1,6 @@
-// middlewares/recipeNutrition.js
+// middlewares/Nutrition.js
 import IngredientNutrition from '../models/IngredientNutrition.js';
 
-// Middleware tính nutrition tự động
 export const calculateNutrition = async function (next) {
     let totalCalories = 0, totalProtein = 0, totalFat = 0, totalCarbs = 0;
 
@@ -27,7 +26,6 @@ export const calculateNutrition = async function (next) {
     next();
 };
 
-// Hàm parse nguyên liệu
 function parseIngredient(text) {
     const match = text.match(/([\d\.]+)\s*(g|kg|ml|l|pcs)?\s*(.*)/i);
     if (!match) return { name: text.trim(), quantity: 100 }; // default 100g

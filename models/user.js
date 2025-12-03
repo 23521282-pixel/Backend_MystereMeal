@@ -1,3 +1,4 @@
+// models/user.js
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
