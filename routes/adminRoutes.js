@@ -10,7 +10,7 @@ import {
     rejectRecipe,
     deleteRecipe,
 } from '../controllers/adminController.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { protect, admin } from '../middleware/auth.js';
 
 const router = express.Router();
 
