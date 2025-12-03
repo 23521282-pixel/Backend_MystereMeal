@@ -1,6 +1,6 @@
 // controllers/adminController.js
-const User = require("../models/User");
-const Recipe = require("../models/Recipe");
+import User from "../models/User.js";
+import Recipe from "../models/Recipe.js";
 
 exports.getAllUsers = async (req, res) => {
     try {

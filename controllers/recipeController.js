@@ -1,5 +1,5 @@
 // controllers/recipeController.js
-const Recipe = require("../models/Recipe");
+import Recipe    from "../models/Recipe.js";
 
 exports.getAllRecipes = async (req, res) => {
     const recipes = await Recipe.find({}).limit(100);
