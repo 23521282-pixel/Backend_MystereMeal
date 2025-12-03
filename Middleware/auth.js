@@ -1,6 +1,7 @@
-const JWT = require('jsonwebtoken')
-const User = require('../models/User')
-const ErrorResponse = require('../utils/errorResponse')
+import JWT from 'jsonwebtoken';
+import User from '../models/User';
+import ErrorResponse from '../utils/errorResponse';
+
 
 const protect = async (req, res, next) => {
     let token

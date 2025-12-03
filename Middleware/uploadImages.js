@@ -1,6 +1,6 @@
-const mongoose = require("mongoose");
-const fs = require("fs");
-const path = require("path");
+import mongoose from 'mongoose';
+import fs from 'fs';
+import path from 'path';
 
 mongoose.connect("mongodb://localhost:27017/food_recipe");
 
