@@ -1,6 +1,6 @@
 // models/Recipe.js
 import mongoose from 'mongoose';
-import { calculateNutrition } from '../middlewares/recipeNutrition.js';
+import { calculateNutrition } from '../middleware/nutrition.js';
 
 const recipeSchema = new mongoose.Schema(
     {

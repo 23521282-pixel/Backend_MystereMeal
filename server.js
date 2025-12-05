@@ -11,7 +11,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 
+
 const server = express();
+
+import ingredientsRoutes from "./routes/ingredientsRoutes.js";
+app.use("/api/ingredients", ingredientsRoutes);
 
 server.use(cors());
 server.use(express.json());

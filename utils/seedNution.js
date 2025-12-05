@@ -17,7 +17,7 @@ const data = [
 ];
 
 async function seed() {
-    await mongoose.connect('mongodb://localhost:27017/recipeDB');
+    await mongoose.connect('mongodb://localhost:27017/food_recipe/ingredient');
     await IngredientNutrition.deleteMany({});
     await IngredientNutrition.insertMany(data);
     console.log("IngredientNutrition seeded!");
