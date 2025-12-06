@@ -1,5 +1,5 @@
 // controllers/ingredientsController.js
-import Ingredient from "../models/Ingredient.js";
+import Ingredient from "../models/IngredientNutrition.js";
 
 export const importIngredient = async (req, res, next) => {
     try {

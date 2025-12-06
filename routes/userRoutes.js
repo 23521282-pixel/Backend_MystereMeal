@@ -1,58 +1,24 @@
 // routes/userRoutes.js
-import User from "../models/User.js";
-import Recipe from "../models/Recipe.js";
+import express from "express";
+import {
+    getUserProfile,
+    getUserFavorites,
+    toggleFavorite,
+    getUserRecipes
+} from "../controllers/userController.js";
 
-export const getUserProfile = async (req, res) => {
-    try {
-        const user = await User.findById(req.params.id).select("-password");
-        if (!user) return res.status(404).json({ message: "User not found" });
-        res.json(user);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-};
+const router = express.Router();
 
-export const getUserFavorites = async (req, res) => {
-    try {
-        const user = await User.findById(req.params.id).populate("favorites");
-        if (!user) return res.status(404).json({ message: "User not found" });
-        res.json(user.favorites);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-};
+// GET /api/users/:id/profile
+router.get("/:id/profile", getUserProfile);
 
-// 🔹 Thêm hoặc xóa recipe khỏi favorites
-export const toggleFavorite = async (req, res) => {
-    try {
-        const user = await User.findById(req.params.id);
-        if (!user) return res.status(404).json({ message: "User not found" });
+// GET /api/users/:id/favorites
+router.get("/:id/favorites", getUserFavorites);
 
-        const { recipeId } = req.body;
-        if (!recipeId) return res.status(400).json({ message: "Recipe ID required" });
+// POST /api/users/:id/favorites (toggle)
+router.post("/:id/favorites", toggleFavorite);
 
-        const index = user.favorites.indexOf(recipeId);
-        if (index === -1) {
-            // thêm vào favorites
-            user.favorites.push(recipeId);
-        } else {
-            // xóa khỏi favorites
-            user.favorites.splice(index, 1);
-        }
+// GET /api/users/:id/recipes
+router.get("/:id/recipes", getUserRecipes);
 
-        await user.save();
-        res.json(user.favorites);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-};
-
-// 🔹 Lấy danh sách recipe của user
-export const getUserRecipes = async (req, res) => {
-    try {
-        const recipes = await Recipe.find({ author: req.params.id });
-        res.json(recipes);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-};
+export default router;
