@@ -1,14 +1,29 @@
 // config/db.js
 import mongoose from "mongoose";
 
-const connectDB = async () => {
-    try {
-        await mongoose.connect("mongodb://localhost:27017/food_recipe");
-        console.log("MongoDB connected");
-    } catch (err) {
-        console.error("MongoDB connection error:", err);
-        process.exit(1);
+const MongoDB_URI = 'mongodb+srv://food:dX47enH3aNvfjmv@cluster0.9sqiqsv.mongodb.net/?authSource=admin&appName=Cluster0'
+const DB_Name = 'web_dev'
+import {MongoClient,ServerApiVersion} from 'mongodb'
+
+let dbInstance = null
+
+const mongoClientInstance = new MongoClient(MongoDB_URI,{
+    serverApi: {
+        version: ServerApiVersion.v1,
+        strict:true,
+        deprecationErrors:true,
     }
+})
+
+export const CONNECT_DB=async ()=>{
+    await mongoClientInstance.connect()
+
+    dbInstance= mongoClientInstance.db(DB_Name)
 };
 
-module.exports = connectDB;
+export const GET_DB = () => {
+    if(!dbInstance) throw new Error('Must connect to Database first!')
+    return dbInstance
+}
+//dX47enH3aNvfjmv
+export default CONNECT_DB; // Xuất hàm kết nối chính làm mặc định

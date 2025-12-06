@@ -1,47 +1,73 @@
-// controllers/authController.js
-import User from "../models/User";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+import jwt from 'jsonwebtoken';
+import User from '../models/user.js';
 
-exports.register = async (req, res) => {
+// Generate JWT Token
+const generateToken = (id) => {
+    return jwt.sign({ id }, process.env.JWT_SECRET || 'your-secret-key', {
+        expiresIn: '30d',
+    });
+};
+
+// @desc    Register new user
+// @route   POST /api/users/signup
+// @access  Public
+export const signup = async (req, res) => {
     try {
         const { name, email, password } = req.body;
 
-        const exists = await User.findOne({ email });
-        if (exists) return res.status(400).json({ message: "Email already exists" });
+        // Check if user exists
+        const userExists = await User.findOne({ email });
+        if (userExists) {
+            return res.status(400).json({ message: 'User already exists' });
+        }
 
-        const hashed = await bcrypt.hash(password, 10);
-
+        // Create user
         const user = await User.create({
             name,
             email,
-            password: hashed,
+            password,
         });
 
-        res.json({ message: "User registered", user });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
+        if (user) {
+            res.status(201).json({
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                isAdmin: user.isAdmin, // <--- ADDED: Include isAdmin status for new users
+                isLocked: user.isLocked, // <--- ADDED: Include isLocked status
+                token: generateToken(user._id),
+            });
+        }
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
 };
 
-exports.login = async (req, res) => {
+// @desc    Login user
+// @route   POST /api/users/login
+// @access  Public
+export const login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
+        // Find user by email
         const user = await User.findOne({ email });
-        if (!user) return res.status(404).json({ message: "User not found" });
 
-        const match = await bcrypt.compare(password, user.password);
-        if (!match) return res.status(400).json({ message: "Wrong password" });
-
-        const token = jwt.sign(
-            { id: user._id, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: "7d" }
-        );
-
-        res.json({ message: "Login success", token });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
+        if (user && (await user.matchPassword(password))) {
+            // --- MODIFIED RESPONSE ---
+            res.json({
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                isAdmin: user.isAdmin,   // <--- ADDED: Send Admin status to Frontend
+                isLocked: user.isLocked,   // <--- ADDED: Send Lock status
+                token: generateToken(user._id),
+            });
+            // -------------------------
+        } else {
+            res.status(401).json({ message: 'Invalid email or password' });
+        }
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
 };

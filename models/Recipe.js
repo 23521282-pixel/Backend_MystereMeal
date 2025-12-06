@@ -1,6 +1,4 @@
-// models/Recipe.js
 import mongoose from 'mongoose';
-import { calculateNutrition } from '../middleware/nutrition.js';
 
 const recipeSchema = new mongoose.Schema(
     {
@@ -10,15 +8,12 @@ const recipeSchema = new mongoose.Schema(
             trim: true,
         },
         image: {
-            // lưu file ID của GridFS
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'fs.files',
-            default: null,
+            type: String,
+            default: '',
         },
         cuisine: {
             type: String,
             required: [true, 'Cuisine type is required'],
-            trim: true,
         },
         mealType: {
             type: String,
@@ -41,23 +36,23 @@ const recipeSchema = new mongoose.Schema(
             min: 0,
             max: 5,
         },
+        // --- CRITICAL FIX: STATUS DEFAULT CHANGED ---
         status: {
             type: String,
             enum: ['pending', 'approved', 'rejected'],
-            default: 'approved',
+            default: 'pending', // FIX: Default is now 'pending' to require Admin approval workflow
         },
+        // ------------------------------------------
         ingredients: [
             {
                 type: String,
                 required: true,
-                trim: true,
             },
         ],
         steps: [
             {
                 type: String,
                 required: true,
-                trim: true,
             },
         ],
         nutrition: {
@@ -66,12 +61,7 @@ const recipeSchema = new mongoose.Schema(
             fat: { type: Number, default: 0 },
             carbs: { type: Number, default: 0 },
         },
-        tags: [
-            {
-                type: String,
-                trim: true,
-            },
-        ],
+        tags: [String],
         isVegetarian: {
             type: Boolean,
             default: false,
@@ -100,14 +90,8 @@ const recipeSchema = new mongoose.Schema(
     }
 );
 
-// Middleware: tự động tính nutrition trước khi save
-recipeSchema.pre('save', calculateNutrition);
-
-// Full-text search index
-recipeSchema.index({ title: 'text', ingredients: 'text', tags: 'text', cuisine: 'text' });
-
-// Optional compound index for filtering
-recipeSchema.index({ cuisine: 1, mealType: 1, difficulty: 1 });
+// Index for search functionality
+recipeSchema.index({ ingredients: 1, cuisine: 1, mealType: 1 });
 
 const Recipe = mongoose.model('Recipe', recipeSchema);
 

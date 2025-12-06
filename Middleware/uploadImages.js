@@ -24,7 +24,6 @@ conn.once("open", async () => {
         uploadStream.on("finish", () => {
             console.log(`Uploaded: ${file}`);
         });
-        // Chờ xíu để tránh mở quá nhiều file cùng lúc
         await new Promise(resolve => setTimeout(resolve, 10));
     }
 });

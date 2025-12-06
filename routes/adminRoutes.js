@@ -1,15 +1,18 @@
-// routes/adminRoutes.js
+// routes/adminRoutes.js (ĐÃ SỬA)
+
 import express from 'express';
 import {
-    getUsers,
+    // Đã đổi tên import để khớp với Controller
+    getAllUsers as getUsers,          // getAllUsers  -> getUsers
     lockUser,
     unlockUser,
     deleteUser,
-    getRecipes,
+    getAllRecipesForAdmin as getRecipes, // getAllRecipesForAdmin -> getRecipes
     approveRecipe,
     rejectRecipe,
     deleteRecipe,
-} from '../controllers/adminController.js';
+    getPendingRecipes // Bổ sung hàm pending
+} from '../controllers/adminControllers.js';
 import { protect, admin } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -32,6 +35,9 @@ router.delete("/users/:id", protect, admin, deleteUser);
 
 // Lấy tất cả recipe (chỉ admin)
 router.get("/recipes", protect, admin, getRecipes);
+
+// Lấy các recipe đang chờ duyệt
+router.get("/recipes/pending", protect, admin, getPendingRecipes);
 
 // Duyệt recipe
 router.put("/recipes/:id/approve", protect, admin, approveRecipe);

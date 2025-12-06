@@ -1,12 +1,12 @@
 // controllers/recipeController.js
-import Recipe    from "../models/Recipe.js";
+import Recipe from "../models/Recipe.js";
 
-exports.getAllRecipes = async (req, res) => {
+export const getAllRecipes = async (req, res) => {
     const recipes = await Recipe.find({}).limit(100);
     res.json(recipes);
 };
 
-exports.getRecipeById = async (req, res) => {
+export const getRecipeById = async (req, res) => {
     try {
         const recipe = await Recipe.findById(req.params.id);
         if (!recipe) return res.status(404).json({ message: "Not found" });
@@ -16,7 +16,7 @@ exports.getRecipeById = async (req, res) => {
     }
 };
 
-exports.searchByTitle = async (req, res) => {
+export const searchByTitle = async (req, res) => {
     const keyword = req.query.q || "";
     const recipes = await Recipe.find({
         Title: { $regex: keyword, $options: "i" }
@@ -24,7 +24,7 @@ exports.searchByTitle = async (req, res) => {
     res.json(recipes);
 };
 
-exports.searchByIngredient = async (req, res) => {
+export const searchByIngredient = async (req, res) => {
     const ing = req.query.q || "";
     const recipes = await Recipe.find({
         Cleaned_Ingredients: { $regex: ing, $options: "i" }
@@ -32,7 +32,7 @@ exports.searchByIngredient = async (req, res) => {
     res.json(recipes);
 };
 
-exports.getRecipesHTML = async (req, res) => {
+export const getRecipesHTML = async (req, res) => {
     const recipes = await Recipe.find({}).limit(100);
 
     const recipesWithImages = recipes.map(r => ({
