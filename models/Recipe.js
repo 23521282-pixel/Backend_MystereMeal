@@ -90,68 +90,9 @@ const recipeSchema = new mongoose.Schema(
     }
 );
 
-function parseIngredient(text) {
-    // Regex tìm: [Số lượng] [Đơn vị tùy chọn] [Tên nguyên liệu còn lại]
-    const match = text.match(/([\d\.]+)\s*(g|kg|ml|l|tbsp|tsp|cup|piece|pcs|clove)?\s*(.*)/i);
-    if (!match) return { name: text.trim(), quantity: 100, unit: 'g' }; // Mặc định 100g
+// Index for search functionality
+recipeSchema.index({ ingredients: 1, cuisine: 1, mealType: 1 });
 
-    let quantity = parseFloat(match[1]);
-    const unit = match[2] ? match[2].toLowerCase() : 'g';
-    const name = match[3].trim();
-
-    // Quy đổi đơn vị đơn giản về gram/mililit để tính toán
-    if (unit === 'kg') quantity *= 1000;
-    else if (unit === 'l') quantity *= 1000;
-
-    // Lưu ý: Logic quy đổi phức tạp hơn nên nằm trong Controller,
-    // nhưng đây là cách đơn giản hóa cho Hook Model.
-
-    return { name, quantity, unit: unit.startsWith('g') ? 'g' : 'ml' };
-}
-
-// Pre-save hook để tự động tính toán dinh dưỡng trước khi lưu
-recipeSchema.pre('save', async function (next) {
-    // Chỉ chạy nếu ingredients được sửa đổi hoặc đây là tài liệu mới
-    if (this.isModified('ingredients') || this.isNew) {
-        let totalCalories = 0, totalProtein = 0, totalFat = 0, totalCarbs = 0;
-
-        for (const item of this.ingredients) {
-            const { name, quantity } = parseIngredient(item);
-
-            // Tìm kiếm (case-insensitive)
-            // LƯU Ý: Nếu tên trong công thức là số nhiều (eggs) và tên trong DB là số ít (egg),
-            // logic này cần được tăng cường thêm (nhưng hiện tại tập trung vào tên chuẩn).
-            const nutri = await IngredientNutrition.findOne({ name: new RegExp(`^${name}$`, 'i') });
-
-            if (!nutri) continue;
-
-            // Tính toán: quantity (đã quy đổi đơn giản) / 100 * dinh dưỡngPerUnit
-            const factor = quantity / 100;
-
-            // SỬA LỖI TÍNH TOÁN: Sử dụng các trường 'PerUnit'
-            totalCalories += nutri.caloriesPerUnit * factor;
-            totalProtein += nutri.proteinPerUnit * factor;
-            totalFat += nutri.fatPerUnit * factor;
-            totalCarbs += nutri.carbsPerUnit * factor;
-        }
-
-        this.nutrition = {
-            calories: Math.round(totalCalories),
-            protein: parseFloat(totalProtein.toFixed(1)), // Làm tròn 1 chữ số thập phân
-            fat: parseFloat(totalFat.toFixed(1)),
-            carbs: parseFloat(totalCarbs.toFixed(1))
-        };
-    }
-    next();
-});
-
-const MODEL_NAME = 'Recipe';
-// Tên Collection chính xác trong MongoDB Atlas
-const COLLECTION_NAME = 'food_recipe';
-
-// Thêm tham số thứ ba để chỉ định tên Collection
-const Recipe = mongoose.models[MODEL_NAME] ||
-    mongoose.model(MODEL_NAME, recipeSchema, COLLECTION_NAME);
-//                                                        ^^^^^^^^^^^^^
+const Recipe = mongoose.model('Recipe', recipeSchema);
 
 export default Recipe;

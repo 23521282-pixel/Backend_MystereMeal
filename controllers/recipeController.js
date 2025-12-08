@@ -1,119 +1,177 @@
-// controllers/recipeController.js
+import Recipe from '../models/Recipe.js';
+import Comment from '../models/comment.js';
 
-import Recipe from "../models/Recipe.js";
-import mongoose from 'mongoose'; // Cần thiết để kiểm tra ObjectId
-
-/**
- * Lấy danh sách công thức (View Public/Internal)
- * Chỉ loại trừ các công thức bị 'rejected', hiển thị cả 'approved' và 'pending'.
- * ROUTE: GET /api/recipes
- */
-// controllers/recipeController.js (CHỈ DÙNG ĐỂ TEST)
-
-export const getAllRecipes = async (req, res) => {
-    console.log("➡️ [LOG] Running FINAL TEST Query...");
-
+// @desc    Get all recipes
+// @route   GET /api/recipes
+// @access  Public
+export const getRecipes = async (req, res) => {
     try {
-        // TÌM TẤT CẢ TÀI LIỆU, KHÔNG LỌC
-        const recipes = await Recipe.find({});
-
-        console.log(`✅ [LOG] Query success. FOUND A TOTAL OF ${recipes.length} DOCUMENTS.`);
-
-        res.status(200).json({
-            count: recipes.length,
-            statusOfFirstRecipe: recipes.length > 0 ? recipes[0].status : "N/A",
-            recipes: recipes
-        });
-
-    } catch (err) {
-        console.error("❌ [ERROR] CRASH:", err.message);
-        res.status(500).json({ message: 'Final test failed.' });
+        const recipes = await Recipe.find({}).populate('author', 'name email');
+        res.json(recipes);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };
 
-/**
- * Lấy chi tiết công thức bằng ID (Public View - Chỉ Approved)
- * ROUTE: GET /api/recipes/:id
- */
-export const getRecipeById = async (req, res) => {
-    const { id } = req.params;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid ID format" });
-    }
-
+// @desc    Search recipes by ingredients and filters
+// @route   GET /api/recipes/search
+// @access  Public
+export const searchRecipes = async (req, res) => {
     try {
-        // Lọc theo ID VÀ trạng thái 'approved'
-        const recipe = await Recipe.findOne({ _id: id, status: 'approved' });
+        const { ingredients, cuisine, mealType, difficulty, maxTime, minRating, isVegetarian, isVegan, isGlutenFree } = req.query;
+
+        let query = {};
+
+        // Search by ingredients (case-insensitive, partial match)
+        if (ingredients) {
+            const ingredientArray = ingredients.split(',').map(ing => ing.trim().toLowerCase());
+            query.ingredients = {
+                $in: ingredientArray.map(ing => new RegExp(ing, 'i'))
+            };
+        }
+
+        // Apply filters
+        if (cuisine) query.cuisine = cuisine;
+        if (mealType) query.mealType = mealType;
+        if (difficulty) query.difficulty = difficulty;
+        if (maxTime) query.time = { $lte: parseInt(maxTime) };
+        if (minRating) query.rating = { $gte: parseFloat(minRating) };
+        if (isVegetarian === 'true') query.isVegetarian = true;
+        if (isVegan === 'true') query.isVegan = true;
+        if (isGlutenFree === 'true') query.isGlutenFree = true;
+
+        const recipes = await Recipe.find(query).populate('author', 'name email');
+        res.json(recipes);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Get recipe by ID
+// @route   GET /api/recipes/:id
+// @access  Public
+export const getRecipeById = async (req, res) => {
+    try {
+        const recipe = await Recipe.findById(req.params.id)
+            .populate('author', 'name email')
+            .populate({
+                path: 'comments',
+                populate: { path: 'user', select: 'name' }
+            });
 
         if (!recipe) {
-            return res.status(404).json({ message: "Recipe not found or not yet approved" });
+            return res.status(404).json({ message: 'Recipe not found' });
         }
-        res.status(200).json(recipe);
-    } catch (err) {
-        console.error("Error retrieving recipe by ID:", err.message);
-        res.status(500).json({ message: "Error processing request" });
+
+        res.json(recipe);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };
 
-/**
- * Tìm kiếm theo tiêu đề (Public View - Chỉ Approved)
- * ROUTE: GET /api/recipes/search/title?q=query
- */
-export const searchByTitle = async (req, res) => {
-    const keyword = req.query.q || "";
-    if (!keyword) return res.status(200).json([]);
-
+// @desc    Create new recipe
+// @route   POST /api/recipes
+// @access  Private
+export const createRecipe = async (req, res) => {
     try {
-        const recipes = await Recipe.find({
-            status: 'approved',
-            title: { $regex: keyword, $options: "i" }
-        }).select('title cuisine rating image');
+        const recipe = new Recipe({
+            ...req.body,
+            author: req.user._id,
+        });
 
-        res.status(200).json(recipes);
-    } catch (err) {
-        res.status(500).json({ message: "Error during title search", error: err.message });
+        const createdRecipe = await recipe.save();
+
+        // Add to user's created recipes
+        req.user.createdRecipes.push(createdRecipe._id);
+        await req.user.save();
+
+        res.status(201).json(createdRecipe);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
 };
 
-/**
- * Tìm kiếm theo nguyên liệu (Public View - Chỉ Approved)
- * ROUTE: GET /api/recipes/search/ingredient?q=query
- */
-export const searchByIngredient = async (req, res) => {
-    const ing = req.query.q || "";
-    if (!ing) return res.status(200).json([]);
-
+// @desc    Update recipe
+// @route   PUT /api/recipes/:id
+// @access  Private
+export const updateRecipe = async (req, res) => {
     try {
-        const recipes = await Recipe.find({
-            status: 'approved',
-            ingredients: { $elemMatch: { $regex: ing, $options: "i" } }
-        }).select('title cuisine ingredients image');
+        const recipe = await Recipe.findById(req.params.id);
 
-        res.status(200).json(recipes);
-    } catch (err) {
-        res.status(500).json({ message: "Error during ingredient search", error: err.message });
+        if (!recipe) {
+            return res.status(404).json({ message: 'Recipe not found' });
+        }
+
+        // Check if user is the author
+        if (recipe.author.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: 'Not authorized to update this recipe' });
+        }
+
+        Object.assign(recipe, req.body);
+        const updatedRecipe = await recipe.save();
+
+        res.json(updatedRecipe);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
 };
 
-/**
- * Trả về danh sách công thức dưới dạng HTML (Public View - Chỉ Approved)
- * ROUTE: GET /api/recipes/html/list
- */
-export const getRecipesHTML = async (req, res) => {
+// @desc    Delete recipe
+// @route   DELETE /api/recipes/:id
+// @access  Private
+export const deleteRecipe = async (req, res) => {
     try {
-        const recipes = await Recipe.find({ status: 'approved' })
-            .select('title cuisine mealType image')
-            .limit(100);
+        const recipe = await Recipe.findById(req.params.id);
 
-        const recipesWithImages = recipes.map(r => ({
-            ...r._doc,
-            imageURL: `/image/${r.image}.jpg`,
-        }));
+        if (!recipe) {
+            return res.status(404).json({ message: 'Recipe not found' });
+        }
 
-        res.render("recipes", { recipes: recipesWithImages });
-    } catch (err) {
-        console.error("Error rendering HTML:", err.message);
-        res.status(500).send(`<h1>Error Loading Recipes</h1><p>${err.message}</p>`);
+        // Check if user is the author
+        if (recipe.author.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: 'Not authorized to delete this recipe' });
+        }
+
+        await recipe.deleteOne();
+        res.json({ message: 'Recipe deleted successfully' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Add comment to recipe
+// @route   POST /api/recipes/:id/comments
+// @access  Private
+export const addComment = async (req, res) => {
+    try {
+        const { text, rating } = req.body;
+        const recipe = await Recipe.findById(req.params.id);
+
+        if (!recipe) {
+            return res.status(404).json({ message: 'Recipe not found' });
+        }
+
+        const comment = new Comment({
+            user: req.user._id,
+            recipe: recipe._id,
+            text,
+            rating,
+        });
+
+        const createdComment = await comment.save();
+
+        recipe.comments.push(createdComment._id);
+        await recipe.save();
+
+        // Update recipe average rating
+        const allComments = await Comment.find({ recipe: recipe._id });
+        const avgRating = allComments.reduce((sum, c) => sum + c.rating, 0) / allComments.length;
+        recipe.rating = Math.round(avgRating * 10) / 10;
+        await recipe.save();
+
+        const populatedComment = await Comment.findById(createdComment._id).populate('user', 'name');
+        res.status(201).json(populatedComment);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
 };

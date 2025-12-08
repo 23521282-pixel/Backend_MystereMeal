@@ -1,22 +1,23 @@
-// routes/recipeRoutes.js
-import express from "express";
+import express from 'express';
 import {
-    getAllRecipes,
+    getRecipes,
+    searchRecipes,
     getRecipeById,
-    searchByTitle,
-    searchByIngredient,
-    getRecipesHTML
-} from "../controllers/recipeController.js";
+    createRecipe,
+    updateRecipe,
+    deleteRecipe,
+    addComment,
+} from '../controllers/recipeController.js';
+import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// PUBLIC API
-router.get("/", getAllRecipes);
-router.get("/:id", getRecipeById);
-router.get("/search/title", searchByTitle);
-router.get("/search/ingredient", searchByIngredient);
-
-// HTML preview
-router.get("/html/list", getRecipesHTML);
+router.get('/', getRecipes);
+router.get('/search', searchRecipes);
+router.get('/:id', getRecipeById);
+router.post('/', protect, createRecipe);
+router.put('/:id', protect, updateRecipe);
+router.delete('/:id', protect, deleteRecipe);
+router.post('/:id/comments', protect, addComment);
 
 export default router;
