@@ -8,7 +8,7 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
-import connectDB from './config/db.js'; // Giả định: export default connectDB
+import connectDB from './Config/db.js';
 
 // Modules Middleware
 import swaggerUi from 'swagger-ui-express';
@@ -23,17 +23,13 @@ import ingredientNutritionRoutes from './routes/ingredientsRoutes.js';
 import shoppingListRoutes from './routes/shoppingListRoutes.js';
 import ingredientsRoutes from "./routes/ingredientsRoutes.js";
 
-// Định nghĩa __filename và __dirname
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Load environment variables
 dotenv.config();
 
-// Khởi tạo Server
 const app = express();
 
-// --- Middleware ---
 
 app.use(cors({
     origin: [
@@ -51,7 +47,6 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// --- Swagger Documentation ---
 try {
     const swaggerDocument = JSON.parse(
         readFileSync(join(__dirname, 'docs', 'swagger.json'), 'utf8')
@@ -65,35 +60,6 @@ try {
     console.log("Warning: swagger.json not found or invalid. Docs might not work.");
 }
 
-
-// --- GridFS và EJS ---
-
-const conn = mongoose.connection;
-let bucket;
-conn.once("open", () => {
-    bucket = new mongoose.mongo.GridFSBucket(conn.db, { bucketName: "images" });
-    console.log("GridFSBucket initialized");
-});
-
-app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "views"));
-
-// Stream images
-app.get("/image/:filename", (req, res) => {
-    if (!bucket) return res.status(500).send("Bucket not initialized");
-
-    const filename = req.params.filename;
-    const ext = path.extname(filename).toLowerCase();
-    const contentType = ext === ".png" ? "image/png" : "image/jpeg";
-
-    res.set("Content-Type", contentType);
-
-    bucket.find({ filename }).toArray((err, files) => {
-        if (!files || files.length === 0) return res.status(404).send("No file found");
-
-        bucket.openDownloadStreamByName(filename).pipe(res);
-    });
-});
 
 // --- Routes ---
 app.use('/api/recipes', recipeRoutes);
@@ -131,22 +97,17 @@ app.use((err, req, res, next) => {
     res.status(500).json({ message: 'Something went wrong!', error: err.message });
 });
 
-// ----------------------------------------------------
-// KHỞI ĐỘNG SERVER VÀ KẾT NỐI DB (Đã sửa lỗi)
-// ----------------------------------------------------
+
 const PORT = process.env.PORT || 5000;
 
-// Sử dụng IIFE để xử lý kết nối DB BẤT ĐỒNG BỘ và khởi động app.listen
 (async () => {
     try {
-        await connectDB(); // Gọi hàm kết nối DB (export default)
+        await connectDB();
 
-        // Khởi động server CHỈ SAU KHI kết nối DB thành công
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
         });
     } catch (error) {
-        // Lỗi sẽ được bắt trong connectDB, nhưng catch ở đây là dự phòng.
         console.error(`Application failed to start: ${error.message}`);
         process.exit(1);
     }
