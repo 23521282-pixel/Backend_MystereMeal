@@ -8,7 +8,6 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
-// Configs (Sử dụng cấu trúc mới để kết nối DB)
 import connectDB from './config/db.js'; // Giả định: export default connectDB
 
 // Modules Middleware

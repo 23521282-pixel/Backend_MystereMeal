@@ -74,6 +74,28 @@ ingredientNutritionSchema.methods.getConversionFactor = function(unit) {
     return this.conversions.get(unit) || 1;
 };
 
-const IngredientNutrition = mongoose.model('IngredientNutrition', ingredientNutritionSchema);
+// ----------------------------------------------------
+// SỬA ĐỔI QUAN TRỌNG: MODEL EXPORT VÀ COLLECTION MAPPING
+// ----------------------------------------------------
+// models/IngredientNutrition.js (Sửa lại phần cuối)
+
+// models/IngredientNutrition.js (Sửa lại phần cuối)
+
+const MODEL_NAME = 'IngredientNutrition';
+// Đảm bảo tên Collection này khớp với Atlas
+const COLLECTION_NAME_IN_ATLAS = 'ingredient';
+
+// Dùng lệnh xóa cache Model cũ và biên dịch lại.
+// CHỈ DÙNG KHI DEBUG LỖI CACHE.
+if (mongoose.models[MODEL_NAME]) {
+    delete mongoose.models[MODEL_NAME];
+}
+
+// Biên dịch Model mới với tên Collection đúng
+const IngredientNutrition = mongoose.model(
+    MODEL_NAME,
+    ingredientNutritionSchema,
+    COLLECTION_NAME_IN_ATLAS
+);
 
 export default IngredientNutrition;

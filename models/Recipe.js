@@ -90,9 +90,13 @@ const recipeSchema = new mongoose.Schema(
     }
 );
 
-// Index for search functionality
-recipeSchema.index({ ingredients: 1, cuisine: 1, mealType: 1 });
+const MODEL_NAME = 'Recipe';
+// Tên Collection chính xác trong MongoDB Atlas
+const COLLECTION_NAME = 'food_recipe';
 
-const Recipe = mongoose.model('Recipe', recipeSchema);
+// Thêm tham số thứ ba để chỉ định tên Collection
+const Recipe = mongoose.models[MODEL_NAME] ||
+    mongoose.model(MODEL_NAME, recipeSchema, COLLECTION_NAME);
+//                                                        ^^^^^^^^^^^^^
 
 export default Recipe;

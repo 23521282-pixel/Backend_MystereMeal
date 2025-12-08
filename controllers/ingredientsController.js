@@ -111,16 +111,25 @@ const performCalculation = (ingredient, quantity, unit) => {
 
 // --- API CONTROLLERS ---
 
-// 1. Lấy tất cả nguyên liệu
+
+// controllers/ingredientsController.js (CHỈ DÙNG ĐỂ DEBUG)
+
 export const getAllIngredientNutrition = async (req, res) => {
     try {
-        const ingredients = await IngredientNutrition.find().sort({ name: 1 });
-        res.json(ingredients);
+        // Lấy tên Collection mà Model đang trỏ tới
+        const collectionName = IngredientNutrition.collection.name;
+        console.log(`[DEBUG] Model is pointing to Collection: ${collectionName}`);
+
+        const ingredients = await IngredientNutrition.find({}); // Bỏ filter để test
+
+        console.log(`[DEBUG] Fetched ${ingredients.length} documents.`);
+
+        res.status(200).json(ingredients);
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        console.error("[ERROR] Final check failed:", error);
+        res.status(500).json({ message: 'Final check failed.' });
     }
 };
-
 // 2. Lấy nguyên liệu theo tên
 export const getIngredientNutritionByName = async (req, res) => {
     try {
