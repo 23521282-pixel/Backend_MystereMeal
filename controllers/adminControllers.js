@@ -1,6 +1,6 @@
 // File: adminControllers.js (Đã hoàn chỉnh và thống nhất)
 
-import User from "../models/User.js";
+import User from "../models/user.js";
 import Recipe from "../models/Recipe.js";
 import mongoose from 'mongoose';
 
