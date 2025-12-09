@@ -36,13 +36,12 @@ const recipeSchema = new mongoose.Schema(
             min: 0,
             max: 5,
         },
-        // --- CRITICAL FIX: STATUS DEFAULT CHANGED ---
         status: {
             type: String,
             enum: ['pending', 'approved', 'rejected'],
-            default: 'pending', // FIX: Default is now 'pending' to require Admin approval workflow
+            default: 'pending',
         },
-        // ------------------------------------------
+
         ingredients: [
             {
                 type: String,
@@ -90,7 +89,6 @@ const recipeSchema = new mongoose.Schema(
     }
 );
 
-// Index for search functionality
 recipeSchema.index({ ingredients: 1, cuisine: 1, mealType: 1 });
 
 const Recipe = mongoose.model('Recipe', recipeSchema);

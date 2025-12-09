@@ -1,12 +1,10 @@
-// File: adminControllers.js (Đã hoàn chỉnh và thống nhất)
+//controllers/adminControllers.js
 
 import User from "../models/user.js";
 import Recipe from "../models/Recipe.js";
 import mongoose from 'mongoose';
 
-// ----------------------------------------
-// QUẢN TRỊ NGƯỜI DÙNG
-// ----------------------------------------
+
 
 export const getAllUsers = async (req, res) => {
     try {
@@ -52,9 +50,6 @@ export const deleteUser = async (req, res) => {
 };
 
 
-// ----------------------------------------
-// QUẢN TRỊ CÔNG THỨC
-// ----------------------------------------
 
 export const getAllRecipesForAdmin = async (req, res) => {
     try {

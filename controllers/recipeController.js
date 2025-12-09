@@ -22,7 +22,6 @@ export const searchRecipes = async (req, res) => {
 
         let query = {};
 
-        // Search by ingredients (case-insensitive, partial match)
         if (ingredients) {
             const ingredientArray = ingredients.split(',').map(ing => ing.trim().toLowerCase());
             query.ingredients = {
@@ -30,7 +29,6 @@ export const searchRecipes = async (req, res) => {
             };
         }
 
-        // Apply filters
         if (cuisine) query.cuisine = cuisine;
         if (mealType) query.mealType = mealType;
         if (difficulty) query.difficulty = difficulty;
@@ -81,7 +79,6 @@ export const createRecipe = async (req, res) => {
 
         const createdRecipe = await recipe.save();
 
-        // Add to user's created recipes
         req.user.createdRecipes.push(createdRecipe._id);
         await req.user.save();
 
@@ -102,7 +99,6 @@ export const updateRecipe = async (req, res) => {
             return res.status(404).json({ message: 'Recipe not found' });
         }
 
-        // Check if user is the author
         if (recipe.author.toString() !== req.user._id.toString()) {
             return res.status(403).json({ message: 'Not authorized to update this recipe' });
         }
@@ -163,7 +159,6 @@ export const addComment = async (req, res) => {
         recipe.comments.push(createdComment._id);
         await recipe.save();
 
-        // Update recipe average rating
         const allComments = await Comment.find({ recipe: recipe._id });
         const avgRating = allComments.reduce((sum, c) => sum + c.rating, 0) / allComments.length;
         recipe.rating = Math.round(avgRating * 10) / 10;

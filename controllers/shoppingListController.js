@@ -75,7 +75,6 @@ export const addBulkItemsToShoppingList = async (req, res) => {
             return res.status(400).json({ message: 'Recipe ID and items array are required' });
         }
 
-        // Verify recipe exists
         const recipe = await Recipe.findById(recipeId);
         if (!recipe) {
             return res.status(404).json({ message: 'Recipe not found' });

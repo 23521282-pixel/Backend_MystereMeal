@@ -29,14 +29,10 @@ export const protect = async (req, res, next) => {
     }
 };
 export const admin = (req, res, next) => {
-    // Middleware này PHẢI được chạy SAU middleware 'protect'.
-    // Nếu 'protect' thành công, req.user sẽ chứa thông tin người dùng.
 
-    // Giả định rằng Model User của bạn có trường 'isAdmin: Boolean'
     if (req.user && req.user.isAdmin) {
-        next(); // Người dùng là Admin, cho phép tiếp tục
+        next();
     } else {
-        // Người dùng không đủ quyền
         return next(new ErrorResponse("Not authorized as an admin!", 403));
     }
 };

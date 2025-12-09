@@ -1,7 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/user.js';
 
-// Generate JWT Token
 const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET || 'your-secret-key', {
         expiresIn: '30d',
@@ -59,11 +58,11 @@ export const login = async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
-                isAdmin: user.isAdmin,   // <--- ADDED: Send Admin status to Frontend
-                isLocked: user.isLocked,   // <--- ADDED: Send Lock status
+                isAdmin: user.isAdmin,
+                isLocked: user.isLocked,
                 token: generateToken(user._id),
             });
-            // -------------------------
+
         } else {
             res.status(401).json({ message: 'Invalid email or password' });
         }

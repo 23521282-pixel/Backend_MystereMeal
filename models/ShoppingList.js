@@ -20,7 +20,7 @@ const shoppingListItemSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
-    // Reference to recipe if added from recipe detail page
+
     recipeId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Recipe',
@@ -30,7 +30,7 @@ const shoppingListItemSchema = new mongoose.Schema({
         type: String,
         default: null
     },
-    // Track if this is a missing ingredient from recipe
+
     isMissingIngredient: {
         type: Boolean,
         default: false
@@ -56,25 +56,20 @@ const shoppingListSchema = new mongoose.Schema({
     timestamps: true
 });
 
-// Index for faster user lookups
 shoppingListSchema.index({ user: 1 });
 
-// Update lastUpdated on item changes
 shoppingListSchema.pre('save', function(next) {
     this.lastUpdated = Date.now();
     next();
 });
 
-// Methods
 shoppingListSchema.methods.addItem = function(item) {
-    // Check if item already exists
     const existingItem = this.items.find(i =>
         i.name.toLowerCase() === item.name.toLowerCase() &&
         i.recipeId?.toString() === item.recipeId?.toString()
     );
 
     if (existingItem) {
-        // Update quantity if same unit, otherwise add as separate item
         if (existingItem.unit === item.unit) {
             existingItem.quantity += item.quantity;
             return existingItem;
