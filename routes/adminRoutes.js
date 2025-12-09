@@ -13,7 +13,7 @@ import {
     deleteRecipe,
     getPendingRecipes // Bổ sung hàm pending
 } from '../controllers/adminControllers.js';
-import { protect, admin } from '../middleware/auth.js';
+import { protect, admin } from '../Middleware/auth.js';
 
 const router = express.Router();
 
